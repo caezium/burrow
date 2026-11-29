@@ -58,7 +58,7 @@ ATTRS = {
     "meta": ("content",),
     "img": ("alt",),
     "a": ("title", "aria-label"),
-    "button": ("title", "aria-label"),
+    "button": ("title", "aria-label", "data-pause-label", "data-resume-label"),
     "input": ("placeholder", "aria-label"),
     "html": (),
 }

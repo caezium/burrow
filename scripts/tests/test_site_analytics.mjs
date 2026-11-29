@@ -198,6 +198,56 @@ test('install page explains the manual recovery path for failed in-app updates',
     assert.match(install, /Your settings and history stay on this Mac/)
 })
 
+test('stargazer controls keep their language when paused and resumed', () => {
+    const catalogs = path.join(root, 'docs', 'i18n')
+    const languages = ['', ...fs.readdirSync(catalogs)
+        .filter(name => name.endsWith('.json')).map(name => name.slice(0, -5))]
+    for (const language of languages) {
+        const html = fs.readFileSync(path.join(root, 'docs', language, 'index.html'), 'utf8')
+        const table = language
+            ? JSON.parse(fs.readFileSync(path.join(catalogs, `${language}.json`), 'utf8'))
+            : { 'Pause logo animation': 'Pause logo animation', 'Resume logo animation': 'Resume logo animation' }
+        const markup = html.match(/<button\b[^>]*class="stargazers-toggle"[^>]*>/)?.[0]
+        assert.ok(markup, language)
+        const attributes = new Map([...markup.matchAll(/([\w-]+)="([^"]*)"/g)]
+            .map(([, name, value]) => [name, value]))
+        const listeners = new Map()
+        const button = {
+            getAttribute: name => attributes.get(name),
+            setAttribute: (name, value) => attributes.set(name, value),
+            addEventListener: (name, listener) => listeners.set(name, listener),
+        }
+        const sectionAttributes = new Map()
+        const elements = {
+            '.stargazers-track': { appendChild() {} },
+            '.stargazers-group': { cloneNode: () => ({ setAttribute() {} }) },
+            '.stargazers-toggle': button,
+        }
+        const section = {
+            querySelector: selector => elements[selector],
+            classList: { add() {} },
+            setAttribute: (name, value) => sectionAttributes.set(name, value),
+        }
+        const document = {
+            querySelector: selector => selector === '.stargazers' ? section : null,
+            querySelectorAll: () => [],
+        }
+        const context = vm.createContext({ document, window: { matchMedia: () => ({ matches: false }) } })
+        for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+            vm.runInContext(script, context)
+        }
+        assert.equal(button.getAttribute('aria-label'), table['Pause logo animation'], language)
+        const click = listeners.get('click')
+        assert.equal(typeof click, 'function', language)
+        click.call(button)
+        assert.equal(button.getAttribute('aria-label'), table['Resume logo animation'], language)
+        assert.equal(sectionAttributes.get('data-paused'), 'true', language)
+        click.call(button)
+        assert.equal(button.getAttribute('aria-label'), table['Pause logo animation'], language)
+        assert.equal(sectionAttributes.get('data-paused'), 'false', language)
+    }
+})
+
 test('deployment injection validates the key and replaces exactly one placeholder', (t) => {
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'burrow-site-analytics-'))
     t.after(() => fs.rmSync(tempDir, { recursive: true, force: true }))

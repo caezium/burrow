@@ -1,0 +1,15 @@
+Logo sources and licenses
+
+Thirteen SVG marks are from Simple Icons 11.15.0, distributed under CC0:
+https://github.com/simple-icons/simple-icons/tree/11.15.0/icons
+https://github.com/simple-icons/simple-icons/blob/11.15.0/LICENSE.md
+
+Filenames match the upstream icon slugs except alibaba.svg, which uses the
+shared Alibaba symbol from alibabadotcom.svg.
+
+The Tencent wordmark uses the 2022 vector revision from Wikimedia Commons,
+listed as a public-domain text logo on its source page:
+https://upload.wikimedia.org/wikipedia/commons/archive/2/22/20230918212457%21Tencent_Logo.svg
+https://commons.wikimedia.org/wiki/File:Tencent_Logo.svg
+
+Company names and marks remain the property of their respective owners.

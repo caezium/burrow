@@ -177,6 +177,46 @@
   .demo-wrap img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
   .demo-wrap img.contain { object-fit: contain; }
 
+  /* ---------- GitHub stargazer companies ---------- */
+  .stargazers { padding: 32px 0 36px; border-block: 1px solid var(--line-soft); }
+  .stargazers-head { display: flex; justify-content: center; align-items: center;
+    min-height: 44px; margin: 0 auto 16px; padding: 0 24px; max-width: var(--maxw); }
+  .stargazers h2 { font-family: var(--font-mono); font-size: .7rem; font-weight: 400;
+    line-height: 1.7; letter-spacing: .2em; text-transform: uppercase; text-align: center; color: var(--ink-2);
+    scroll-margin-top: 112px; }
+  .stargazers h2 a:hover { color: var(--ink); }
+  .stargazers-toggle { position: absolute; inset: 0; z-index: 1; display: none;
+    width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; }
+  .stargazers-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+  .stargazers-viewport { position: relative; overflow: hidden; }
+  .stargazers-group { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 20px 44px; padding: 0 24px; list-style: none; }
+  .stargazers-group[aria-hidden="true"] { display: none; }
+  .stargazer-brand { display: flex; flex: none; align-items: center; gap: 11px; height: 48px;
+    color: var(--ink); opacity: .58; font-size: 24px; font-weight: 550; letter-spacing: -.035em; white-space: nowrap; }
+  .stargazer-brand img { width: 30px; height: 30px; flex: none; filter: brightness(0) invert(1); }
+  .stargazer-brand--wordmark { width: var(--logo-width); justify-content: center; overflow: hidden; }
+  .stargazer-brand--wordmark img { width: var(--logo-width); height: auto; max-width: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .stargazers.is-ready .stargazers-toggle { display: block; }
+    .stargazers.is-ready .stargazers-viewport {
+      mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); }
+    .stargazers.is-ready .stargazers-track { display: flex; width: max-content;
+      animation: stargazers-scroll 70s linear infinite; }
+    .stargazers.is-ready .stargazers-group { display: flex; flex: none; flex-wrap: nowrap;
+      gap: 64px; padding: 0 64px 0 0; }
+    .stargazers[data-paused="true"] .stargazers-track { animation-play-state: paused; }
+    @keyframes stargazers-scroll { to { transform: translateX(-50%); } }
+  }
+  @media (max-width: 720px) {
+    .stargazers { padding: 24px 0 28px; }
+    .stargazers-head { margin-bottom: 12px; }
+    .stargazers h2 { font-size: .62rem; letter-spacing: .14em; }
+    .stargazer-brand { font-size: 21px; }
+    .stargazer-brand img { width: 26px; height: 26px; }
+    .stargazer-brand--wordmark img { width: var(--logo-width); height: auto; }
+  }
+
   /* ---------- sections ---------- */
   .section { padding-top: 76px; padding-bottom: 76px; }
   .section--ruled { border-top: 1px solid var(--line-soft); }
@@ -378,8 +418,38 @@
   </div>
 </header>
 
+<!-- ===== STARRED BY ===== -->
+<!-- Logo sources and licenses: assets/stargazers/LICENSES.txt -->
+<section class="stargazers" aria-labelledby="stargazers-heading">
+  <div class="stargazers-head">
+    <h2 id="stargazers-heading"><a href="https://github.com/caezium/Burrow/stargazers" target="_blank" rel="noopener">Отмечено звездой на GitHub сотрудниками этих компаний</a></h2>
+  </div>
+  <div class="stargazers-viewport">
+    <div class="stargazers-track">
+      <ul class="stargazers-group" role="list">
+        <li class="stargazer-brand"><img src="../assets/stargazers/bytedance.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>ByteDance</span></li>
+        <li class="stargazer-brand stargazer-brand--wordmark" style="--logo-width:136px"><img src="../assets/stargazers/samsung.svg" alt="Samsung" width="136" height="136" loading="lazy" decoding="async"></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/microsoft.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>Microsoft</span></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/linkedin.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>LinkedIn</span></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/cloudflare.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>Cloudflare</span></li>
+        <li class="stargazer-brand stargazer-brand--wordmark" style="--logo-width:76px"><img src="../assets/stargazers/ibm.svg" alt="IBM" width="76" height="76" loading="lazy" decoding="async"></li>
+        <li class="stargazer-brand stargazer-brand--wordmark" style="--logo-width:66px"><img src="../assets/stargazers/cisco.svg" alt="Cisco" width="66" height="66" loading="lazy" decoding="async"></li>
+        <li class="stargazer-brand stargazer-brand--wordmark" style="--logo-width:104px"><img src="../assets/stargazers/splunk.svg" alt="Splunk" width="104" height="104" loading="lazy" decoding="async"></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/salesforce.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>Salesforce</span></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/heroku.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>Heroku</span></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/okta.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>Okta</span></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/auth0.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>Auth0</span></li>
+        <li class="stargazer-brand"><img src="../assets/stargazers/alibaba.svg" alt="" width="30" height="30" loading="lazy" decoding="async"><span>Alibaba</span></li>
+        <li class="stargazer-brand stargazer-brand--wordmark" style="--logo-width:156px"><img src="../assets/stargazers/tencent.svg" alt="Tencent" width="156" height="21" loading="lazy" decoding="async"></li>
+      </ul>
+    </div>
+    <button class="stargazers-toggle" type="button" aria-label="Приостановить анимацию логотипов" aria-pressed="false"
+      data-pause-label="Приостановить анимацию логотипов" data-resume-label="Возобновить анимацию логотипов"></button>
+  </div>
+</section>
+
 <!-- ===== TOOLS ===== -->
-<section class="section section--ruled" id="tools" style="margin-top:64px">
+<section class="section" id="tools">
   <div class="wrap">
     <div class="io">
       <span class="sec-eyebrow">что внутри</span>
@@ -817,6 +887,23 @@
 </footer>
 
 <script>
+  // ---- stargazer logos: one source list, one decorative copy for the loop ----
+  var stargazers = document.querySelector('.stargazers');
+  if (stargazers) {
+    var logoTrack = stargazers.querySelector('.stargazers-track');
+    var logoCopy = stargazers.querySelector('.stargazers-group').cloneNode(true);
+    logoCopy.setAttribute('aria-hidden', 'true');
+    logoCopy.setAttribute('inert', '');
+    logoTrack.appendChild(logoCopy);
+    stargazers.classList.add('is-ready');
+    stargazers.querySelector('.stargazers-toggle').addEventListener('click', function () {
+      var paused = this.getAttribute('aria-pressed') !== 'true';
+      this.setAttribute('aria-pressed', String(paused));
+      this.setAttribute('aria-label', this.getAttribute(paused ? 'data-resume-label' : 'data-pause-label'));
+      stargazers.setAttribute('data-paused', String(paused));
+    });
+  }
+
   // ---- copy buttons (hero snippet + install cards) ----
   function copyText(t) { if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function(){}); }
   document.querySelectorAll('.snippet-copy').forEach(function (b) {

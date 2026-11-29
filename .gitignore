@@ -69,6 +69,8 @@ macos/vendor/.sparkle-cache/
 
 # Internal planning docs — kept local, not published
 plans/
+/docs/research/
+/docs/assets/stargazers/README.md
 
 # Runtime binary and license payload staged by windows-release.yml.
 /windows/Assets/burrow.exe
