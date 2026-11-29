@@ -112,13 +112,13 @@ class SiteLocalizationTests(unittest.TestCase):
 
     def test_stargazer_heading_and_control_labels_are_translated(self):
         keys = ["Starred on GitHub by people at", "Pause logo animation", "Resume logo animation"]
-        source = (DOCS / "index.html").read_text()
+        source = (DOCS / "index.html").read_text(encoding="utf-8")
         for key in keys:
             self.assertIn(key, I18N.strings_in(source))
         for lang in I18N.LANGUAGES:
             with self.subTest(lang=lang):
-                table = json.loads((DOCS / "i18n" / f"{lang}.json").read_text())
-                text = (DOCS / lang / "index.html").read_text()
+                table = json.loads((DOCS / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
+                text = (DOCS / lang / "index.html").read_text(encoding="utf-8")
                 for key in keys:
                     self.assertTrue(table[key], (lang, key))
                     self.assertNotEqual(table[key], key, (lang, key))

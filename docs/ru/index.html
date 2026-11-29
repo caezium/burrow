@@ -179,19 +179,16 @@
 
   /* ---------- GitHub stargazer companies ---------- */
   .stargazers { padding: 32px 0 36px; border-block: 1px solid var(--line-soft); }
-  .stargazers-head { position: relative; display: flex; justify-content: center; align-items: center;
-    min-height: 44px; margin: 0 auto 16px; padding: 0 64px; max-width: var(--maxw); }
+  .stargazers-head { display: flex; justify-content: center; align-items: center;
+    min-height: 44px; margin: 0 auto 16px; padding: 0 24px; max-width: var(--maxw); }
   .stargazers h2 { font-family: var(--font-mono); font-size: .7rem; font-weight: 400;
     line-height: 1.7; letter-spacing: .2em; text-transform: uppercase; text-align: center; color: var(--ink-2);
     scroll-margin-top: 112px; }
   .stargazers h2 a:hover { color: var(--ink); }
-  .stargazers-toggle { position: absolute; right: 20px; display: none; align-items: center; justify-content: center;
-    width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
-  .stargazers-toggle:hover { color: var(--ink); background: var(--surface); }
-  .stargazers-toggle svg { width: 14px; height: 14px; fill: currentColor; }
-  .stargazers-toggle .play, .stargazers-toggle[aria-pressed="true"] .pause { display: none; }
-  .stargazers-toggle[aria-pressed="true"] .play { display: block; }
-  .stargazers-viewport { overflow: hidden; }
+  .stargazers-toggle { position: absolute; inset: 0; z-index: 1; display: none;
+    width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; }
+  .stargazers-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+  .stargazers-viewport { position: relative; overflow: hidden; }
   .stargazers-group { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
     gap: 20px 44px; padding: 0 24px; list-style: none; }
   .stargazers-group[aria-hidden="true"] { display: none; }
@@ -201,7 +198,7 @@
   .stargazer-brand--wordmark { width: var(--logo-width); justify-content: center; overflow: hidden; }
   .stargazer-brand--wordmark img { width: var(--logo-width); height: auto; max-width: none; }
   @media (prefers-reduced-motion: no-preference) {
-    .stargazers.is-ready .stargazers-toggle { display: flex; }
+    .stargazers.is-ready .stargazers-toggle { display: block; }
     .stargazers.is-ready .stargazers-viewport {
       mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); }
     .stargazers.is-ready .stargazers-track { display: flex; width: max-content;
@@ -209,16 +206,12 @@
     .stargazers.is-ready .stargazers-group { display: flex; flex: none; flex-wrap: nowrap;
       gap: 64px; padding: 0 64px 0 0; }
     .stargazers[data-paused="true"] .stargazers-track { animation-play-state: paused; }
-    @media (hover: hover) {
-      .stargazers-viewport:hover .stargazers-track { animation-play-state: paused; }
-    }
     @keyframes stargazers-scroll { to { transform: translateX(-50%); } }
   }
   @media (max-width: 720px) {
     .stargazers { padding: 24px 0 28px; }
-    .stargazers-head { padding: 0 60px; margin-bottom: 12px; }
+    .stargazers-head { margin-bottom: 12px; }
     .stargazers h2 { font-size: .62rem; letter-spacing: .14em; }
-    .stargazers-toggle { right: 12px; }
     .stargazer-brand { font-size: 21px; }
     .stargazer-brand img { width: 26px; height: 26px; }
     .stargazer-brand--wordmark img { width: var(--logo-width); height: auto; }
@@ -430,11 +423,6 @@
 <section class="stargazers" aria-labelledby="stargazers-heading">
   <div class="stargazers-head">
     <h2 id="stargazers-heading"><a href="https://github.com/caezium/Burrow/stargazers" target="_blank" rel="noopener">Отмечено звездой на GitHub сотрудниками этих компаний</a></h2>
-    <button class="stargazers-toggle" type="button" aria-label="Приостановить анимацию логотипов" aria-pressed="false"
-      data-pause-label="Приостановить анимацию логотипов" data-resume-label="Возобновить анимацию логотипов">
-      <svg class="pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zm5 0h3v12H9z"/></svg>
-      <svg class="play" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 2 10 6-10 6z"/></svg>
-    </button>
   </div>
   <div class="stargazers-viewport">
     <div class="stargazers-track">
@@ -455,6 +443,8 @@
         <li class="stargazer-brand stargazer-brand--wordmark" style="--logo-width:156px"><img src="../assets/stargazers/tencent.svg" alt="Tencent" width="156" height="21" loading="lazy" decoding="async"></li>
       </ul>
     </div>
+    <button class="stargazers-toggle" type="button" aria-label="Приостановить анимацию логотипов" aria-pressed="false"
+      data-pause-label="Приостановить анимацию логотипов" data-resume-label="Возобновить анимацию логотипов"></button>
   </div>
 </section>
 

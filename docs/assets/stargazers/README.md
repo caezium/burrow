@@ -50,5 +50,10 @@ JavaScript duplicates it only for the visual loop; the duplicate is inert and
 hidden from assistive technology. Without JavaScript or with reduced motion,
 the original list wraps and every brand remains visible.
 
+Click or tap anywhere on the logo strip to pause or resume it. A transparent
+native button covers the strip, keeping the same control available through Tab
+and Enter/Space with a keyboard focus outline and localized accessible labels.
+Hovering alone does not pause it, so clicking again resumes immediately.
+
 After editing the source list, run `python3 scripts/site-i18n.py --extract` and
 `python3 scripts/site-i18n.py` to update the catalogs and generated language pages.
