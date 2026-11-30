@@ -642,3 +642,18 @@ Burrow is community-driven. The repo currently contains the macOS app in
 [`macos/`](macos/) and the Windows preview in [`windows/`](windows/). We welcome
 bug fixes, tests, documentation improvements, and focused improvements to the
 checked-in platform implementations.
+
+Before pushing from a development clone, install the local publication check:
+
+```bash
+python3 scripts/publication-guard.py install
+```
+
+It checks every outgoing commit for new documentation and known private-work
+paths, including files deleted in a later commit. Keep working notes outside
+the checkout. Record an approval only after the specific material is explicitly
+approved for publication; `python3 scripts/publication-guard.py approve --help`
+describes the command. Approvals stay in the local Git directory and cover an
+exact path and file contents. Routine edits to existing public docs are allowed.
+Git hooks cannot intercept API writes or determine whether arbitrary prose is
+private, so review comments and other artifacts before publishing too.
