@@ -23,8 +23,10 @@ final class CleanSelectionTests: XCTestCase {
                 XCTAssertEqual(alert.buttons.first?.title, NSLocalizedString("Cancel", comment: ""))
                 XCTAssertEqual(alert.buttons.first?.keyEquivalent, "\r")
                 XCTAssertEqual(alert.buttons.last?.hasDestructiveAction, true)
-                XCTAssertTrue(alert.informativeText.contains("permanently remove items outside your reviewed selection"))
-                XCTAssertTrue(alert.informativeText.contains("Move to Trash"))
+                XCTAssertTrue(alert.informativeText.contains("chooses its own targets"))
+                XCTAssertTrue(alert.informativeText.contains("ignores your reviewed selection and removal mode setting"))
+                XCTAssertTrue(alert.informativeText.contains("always moves those items to the Trash"))
+                XCTAssertTrue(alert.informativeText.contains("recover them until you empty the Trash to free up space"))
                 return response
             }, start: { starts += 1 })
             XCTAssertEqual(starts, response == .alertSecondButtonReturn ? 1 : 0)
