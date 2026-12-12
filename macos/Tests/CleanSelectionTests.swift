@@ -10,10 +10,27 @@
 //  running app the UI just promised to skip.
 //
 
+import AppKit
 import XCTest
 @testable import Burrow
 
 final class CleanSelectionTests: XCTestCase {
+    @MainActor
+    func testEngineCleanupRequiresExplicitConfirmation() {
+        var starts = 0
+        for response in [NSApplication.ModalResponse.alertFirstButtonReturn, .abort, .alertSecondButtonReturn] {
+            CleanView.confirmEngineCleanup(present: { alert in
+                XCTAssertEqual(alert.buttons.first?.title, NSLocalizedString("Cancel", comment: ""))
+                XCTAssertEqual(alert.buttons.first?.keyEquivalent, "\r")
+                XCTAssertEqual(alert.buttons.last?.hasDestructiveAction, true)
+                XCTAssertTrue(alert.informativeText.contains("permanently remove items outside your reviewed selection"))
+                XCTAssertTrue(alert.informativeText.contains("Move to Trash"))
+                return response
+            }, start: { starts += 1 })
+            XCTAssertEqual(starts, response == .alertSecondButtonReturn ? 1 : 0)
+        }
+    }
+
     func makeList() -> CleanList {
         CleanList.parse("""
         === App caches ===
