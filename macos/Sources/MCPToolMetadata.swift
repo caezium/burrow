@@ -242,7 +242,7 @@ enum MCPToolMetadata {
                 "retention_days": Self.int("How long samples are kept."),
                 "sample_interval_seconds": Self.int("Sampler cadence."),
                 "decode_skipped_total": Self.int("Rows skipped because they failed to decode."),
-                "last_drift": Self.object([:]),
+                "last_drift": ["type": ["object", "null"]],
                 "readers": Self.arr(of: Self.object([
                     "prefix": Self.str("Data stream name."),
                     "latest_ts": ["type": ["integer", "null"]],

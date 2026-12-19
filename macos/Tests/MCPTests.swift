@@ -226,6 +226,31 @@ final class MCPTests: XCTestCase {
         XCTAssertNotNil(last["message"] as? String)
     }
 
+    /// MCP clients may validate `structuredContent` against `outputSchema`, so
+    /// the no-drift `"last_drift": null` has to be a type the schema allows.
+    func testCallInfo_withoutDrift_matchesDeclaredOutputSchema() throws {
+        MetricsStore.resetDriftCounters()
+        let json = try catalog.call(name: "burrow_info", arguments: [:])
+        let obj = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        XCTAssertTrue(obj["last_drift"] is NSNull)
+
+        let schema = try XCTUnwrap(MCPToolMetadata.table["burrow_info"]?.outputSchema)
+        let properties = try XCTUnwrap(schema["properties"] as? [String: [String: Any]])
+        for (key, value) in obj {
+            guard let declared = properties[key]?["type"] else { continue }
+            let allowed = try XCTUnwrap((declared as? [String]) ?? (declared as? String).map { [$0] })
+            let actual: String
+            switch value {
+            case is NSNull: actual = "null"
+            case is [String: Any]: actual = "object"
+            case is [Any]: actual = "array"
+            case is String: actual = "string"
+            default: actual = "integer" // the only other values burrow_info emits
+            }
+            XCTAssertTrue(allowed.contains(actual), "\(key) is \(actual), schema allows \(allowed)")
+        }
+    }
+
     /// The semantic usage tool must re-rank by the requested metric — the
     /// whole point of adding it over burrow_top_processes (which only ever
     /// ranks by peak CPU and so calls a one-second spike the "top" process).
