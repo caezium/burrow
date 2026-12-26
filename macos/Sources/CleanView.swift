@@ -149,13 +149,23 @@ struct CleanView: View {
             // filled pill — but making review the ONLY way through means
             // anyone who already trusts the engine has to sit through a
             // scan they don't want.
-            // Goes straight to the clean — no confirmation sheet. The
-            // elevation prompt is still ahead of any deletion, so this is
-            // one deliberate press away from a system auth gate rather
-            // than a bare one-click delete.
-            PillButton(title: "Clean now", filled: false) { startDirectClean() }
+            PillButton(title: "Clean now", filled: false) { Self.confirmEngineCleanup(start: startDirectClean) }
                 .help(NSLocalizedString("Runs the engine's own cache selection without a per-item review.", comment: ""))
         }
+    }
+
+    static func confirmEngineCleanup(
+        present: (NSAlert) -> NSApplication.ModalResponse = { $0.runModalQuiet() },
+        start: () -> Void
+    ) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = NSLocalizedString("Use engine cleanup?", comment: "")
+        alert.informativeText = NSLocalizedString("The engine chooses its own targets and ignores your reviewed selection and removal mode setting. It always moves those items to the Trash. You can recover them until you empty the Trash to free up space.", comment: "")
+        alert.addButton(withTitle: NSLocalizedString("Cancel", comment: "")).keyEquivalent = "\r"
+        alert.addButton(withTitle: NSLocalizedString("Use engine cleanup", comment: "")).hasDestructiveAction = true
+        guard present(alert) == .alertSecondButtonReturn else { return }
+        start()
     }
 
     private func startDirectClean() {
@@ -220,9 +230,17 @@ struct CleanView: View {
                 }
             }
             if final {
+                if reviewAvailable {
+                    Text("Live caches can change during review. If they change, you may need to rescan.")
+                        .font(Brand.sans(12)).foregroundStyle(Brand.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
                 HStack(spacing: 12) {
                     if reviewAvailable {
                         PillButton(title: "Review results") { enterReview() }
+                        PillButton(title: "Use engine cleanup…", filled: false) {
+                            Self.confirmEngineCleanup(start: startDirectClean)
+                        }
                     }
                     PillButton(title: "Rescan", filled: false) { startDry() }
                     Button { dryFlow.reset(); screen = .hero } label: {
@@ -302,7 +320,7 @@ struct CleanView: View {
         if let finished = scanFinishedAt, Date().timeIntervalSince(finished) > Self.reviewFreshSeconds {
             let alert = NSAlert()
             alert.messageText = NSLocalizedString("This preview is stale", comment: "")
-            alert.informativeText = NSLocalizedString("The scan is more than a few minutes old — caches that appeared since wouldn't have been reviewed. Rescan to get current numbers, then clean.", comment: "")
+            alert.informativeText = NSLocalizedString("This preview expired because live caches can change. Rescan to review current files, or cancel and go back to results to choose “Use engine cleanup…”.", comment: "")
             alert.addButton(withTitle: NSLocalizedString("Rescan", comment: ""))
             alert.addButton(withTitle: NSLocalizedString("Cancel", comment: ""))
             if alert.runModalQuiet() == .alertFirstButtonReturn { screen = .hero; startDry() }
@@ -334,7 +352,7 @@ struct CleanView: View {
         } catch {
             let alert = NSAlert()
             alert.messageText = NSLocalizedString("The reviewed files changed", comment: "")
-            alert.informativeText = String(format: NSLocalizedString("Nothing was cleaned. Rescan before trying again. (%@)", comment: ""), error.localizedDescription)
+            alert.informativeText = String(format: NSLocalizedString("Nothing was cleaned. Rescan to review current files, or go back to results to choose “Use engine cleanup…”. (%@)", comment: ""), error.localizedDescription)
             alert.alertStyle = .warning
             alert.runModalQuiet()
             return
@@ -398,7 +416,7 @@ struct CleanView: View {
         } catch {
             let changed = NSAlert()
             changed.messageText = NSLocalizedString("The reviewed files changed", comment: "")
-            changed.informativeText = NSLocalizedString("Nothing was moved. Rescan before trying again.", comment: "")
+            changed.informativeText = NSLocalizedString("Nothing was moved. Rescan to review current files, or go back to results to choose “Use engine cleanup…”.", comment: "")
             changed.alertStyle = .warning
             changed.runModalQuiet()
             return
