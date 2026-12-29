@@ -23,10 +23,7 @@ final class CleanSelectionTests: XCTestCase {
                 XCTAssertEqual(alert.buttons.first?.title, NSLocalizedString("Cancel", comment: ""))
                 XCTAssertEqual(alert.buttons.first?.keyEquivalent, "\r")
                 XCTAssertEqual(alert.buttons.last?.hasDestructiveAction, true)
-                XCTAssertTrue(alert.informativeText.contains("chooses its own targets"))
-                XCTAssertTrue(alert.informativeText.contains("ignores your reviewed selection and removal mode setting"))
-                XCTAssertTrue(alert.informativeText.contains("Most items move to the Trash, where you can recover them until you empty it"))
-                XCTAssertTrue(alert.informativeText.contains("clean their own caches, and those items are deleted permanently"))
+                XCTAssertEqual(alert.informativeText, NSLocalizedString("The engine chooses its own targets and ignores your reviewed selection and removal mode setting. Most items move to the Trash, where you can recover them until you empty it to free up space. Developer tools such as uv, Go and pnpm may clean their own caches, and those items are deleted permanently.", comment: ""))
                 return response
             }, start: { starts += 1 })
             XCTAssertEqual(starts, response == .alertSecondButtonReturn ? 1 : 0)
