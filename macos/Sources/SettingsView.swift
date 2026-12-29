@@ -468,7 +468,7 @@ struct SettingsView: View {
                     .labelsHidden().pickerStyle(.segmented).frame(width: 200)
                     .onChange(of: removalMode) { _, v in Store.cacheRemovalMode = v }
                 }
-                footnote("Governs the reviewed clean (Scan → Review → Confirm). Permanent (default): the engine removes the ticked paths outright — freed space is real, immediately. Trash: Burrow moves the ticked paths to the Trash itself — recoverable, but space frees only when Trash empties, and the run won't appear in the cleanup history. \"Clean now\" (the engine's own selection, no review) always moves to the Trash and reports it as moved, not freed.")
+                footnote("Governs the reviewed clean (Scan → Review → Confirm). Permanent (default): the engine removes the ticked paths outright — freed space is real, immediately. Trash: Burrow moves the ticked paths to the Trash itself — recoverable, but space frees only when Trash empties, and the run won't appear in the cleanup history. \"Clean now\" (the engine's own selection, no review) moves most items to the Trash and reports them as moved, not freed; caches that developer tools clean themselves are deleted permanently.")
             }
 
             section("Storage", "internaldrive") {
