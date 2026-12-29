@@ -25,8 +25,8 @@ final class CleanSelectionTests: XCTestCase {
                 XCTAssertEqual(alert.buttons.last?.hasDestructiveAction, true)
                 XCTAssertTrue(alert.informativeText.contains("chooses its own targets"))
                 XCTAssertTrue(alert.informativeText.contains("ignores your reviewed selection and removal mode setting"))
-                XCTAssertTrue(alert.informativeText.contains("always moves those items to the Trash"))
-                XCTAssertTrue(alert.informativeText.contains("recover them until you empty the Trash to free up space"))
+                XCTAssertTrue(alert.informativeText.contains("Most items move to the Trash, where you can recover them until you empty it"))
+                XCTAssertTrue(alert.informativeText.contains("clean their own caches, and those items are deleted permanently"))
                 return response
             }, start: { starts += 1 })
             XCTAssertEqual(starts, response == .alertSecondButtonReturn ? 1 : 0)

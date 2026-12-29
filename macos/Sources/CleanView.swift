@@ -161,7 +161,7 @@ struct CleanView: View {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = NSLocalizedString("Use engine cleanup?", comment: "")
-        alert.informativeText = NSLocalizedString("The engine chooses its own targets and ignores your reviewed selection and removal mode setting. It always moves those items to the Trash. You can recover them until you empty the Trash to free up space.", comment: "")
+        alert.informativeText = NSLocalizedString("The engine chooses its own targets and ignores your reviewed selection and removal mode setting. Most items move to the Trash, where you can recover them until you empty it to free up space. Developer tools such as uv, Go and pnpm may clean their own caches, and those items are deleted permanently.", comment: "")
         alert.addButton(withTitle: NSLocalizedString("Cancel", comment: "")).keyEquivalent = "\r"
         alert.addButton(withTitle: NSLocalizedString("Use engine cleanup", comment: "")).hasDestructiveAction = true
         guard present(alert) == .alertSecondButtonReturn else { return }
