@@ -385,6 +385,100 @@ final class CleanupAuthorizationTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: paths[1]))
     }
 
+    func testTrashChecksOpenDescendantsAfterReviewAndStillMovesIdleSiblings() throws {
+        let busy = root.appendingPathComponent("busy")
+        let idle = root.appendingPathComponent("busy-old")
+        let file = busy.appendingPathComponent("nested/open")
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data([1]).write(to: file)
+        try FileManager.default.createDirectory(at: idle, withIntermediateDirectories: false)
+        try FileManager.default.createSymbolicLink(at: idle.appendingPathComponent("link"), withDestinationURL: busy)
+        let paths = [busy.path, idle.path]
+        let review = try CleanupSnapshot.capture(list: list(paths), approvedRootURLs: [root])
+        let plan = try review.plan(selectedPaths: paths)
+        let handle = try FileHandle(forReadingFrom: file)
+        defer { try? handle.close() }
+        let destination = root.appendingPathComponent("moved")
+        let result = CleanupExecutor.moveToTrash(plan) { source in
+            XCTAssertEqual(source.path, idle.path)
+            try FileManager.default.moveItem(at: source, to: destination)
+            return destination
+        }
+        XCTAssertEqual(result, .init(moved: 1, failed: 1))
+        XCTAssertEqual(try Data(contentsOf: file), Data([1]))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path))
+    }
+
+    func testTrashRechecksTheSecondTreeWhenFirstMoveOpensIt() throws {
+        let first = root.appendingPathComponent("first")
+        let second = root.appendingPathComponent("second")
+        let file = second.appendingPathComponent("opened")
+        for item in [first, second] {
+            try FileManager.default.createDirectory(at: item, withIntermediateDirectories: false)
+        }
+        try Data([1]).write(to: file)
+        let paths = [first.path, second.path]
+        let review = try CleanupSnapshot.capture(list: list(paths), approvedRootURLs: [root])
+        let plan = try review.plan(selectedPaths: paths)
+        var held: FileHandle?
+        defer { try? held?.close() }
+        let destination = root.appendingPathComponent("moved")
+        let result = CleanupExecutor.moveToTrash(plan) { source in
+            XCTAssertEqual(source.path, first.path)
+            try FileManager.default.moveItem(at: source, to: destination)
+            held = try FileHandle(forReadingFrom: file)
+            return destination
+        }
+        XCTAssertNotNil(held)
+        XCTAssertEqual(result, .init(moved: 1, failed: 1))
+        XCTAssertEqual(try Data(contentsOf: file), Data([1]))
+    }
+
+    func testTrashRefusesAListenerCreatedAfterReview() throws {
+        // Keep the fixture shorter than sockaddr_un.sun_path even with a long TMPDIR.
+        let name = "burrow-" + UUID().uuidString.prefix(12)
+        let temporary = FileManager.default.temporaryDirectory.appendingPathComponent(String(name))
+        let home = temporary.appendingPathComponent("cache/listener").path.utf8.count < 104
+            ? temporary : URL(fileURLWithPath: "/private/tmp").appendingPathComponent(String(name))
+        let cache = home.appendingPathComponent("cache")
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: home) }
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: false)
+        let review = try CleanupSnapshot.capture(list: list([cache.path]), approvedRootURLs: [home])
+        let plan = try review.plan(selectedPaths: [cache.path])
+        let socket = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
+        guard socket >= 0 else { return XCTFail("socket failed") }
+        defer { Darwin.close(socket) }
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        address.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+        let bytes = cache.appendingPathComponent("listener").path.utf8CString
+        withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: bytes.map { UInt8(bitPattern: $0) }) }
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                Darwin.bind(socket, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+        XCTAssertEqual(bound, 0)
+        XCTAssertEqual(listen(socket, 1), 0)
+        let result = CleanupExecutor.moveToTrash(plan) { _ in
+            XCTFail("a live socket must keep its directory in place")
+            throw CocoaError(.fileWriteUnknown)
+        }
+        XCTAssertEqual(result, .init(moved: 0, failed: 1))
+    }
+
+    func testTrashChecksRustAndElectronOwnersWithoutLockFiles() {
+        for path in ["/u/.cargo/git/cache", "/u/.rustup/downloads/part"] {
+            XCTAssertFalse(CleanupActivity.ownerIdle(path, owners: [], rust: true))
+            XCTAssertTrue(CleanupActivity.ownerIdle(path, owners: [], rust: false))
+        }
+        XCTAssertFalse(CleanupActivity.ownerIdle("/u/.cache/electron/pkg", owners: ["electron"], rust: false))
+        let path = "/u/Library/Application Support/Claude/Code Cache/js"
+        XCTAssertFalse(CleanupActivity.ownerIdle(path, owners: ["claude"], rust: false))
+        XCTAssertTrue(CleanupActivity.ownerIdle(path, owners: ["claude-old"], rust: false))
+    }
+
     func testTrashMoveRestoresAnUnreviewedObjectCapturedByAPathRace() throws {
         let reviewed = root.appendingPathComponent("reviewed")
         let original = root.appendingPathComponent("original-reviewed")

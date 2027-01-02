@@ -413,9 +413,13 @@ enum CleanupExecutor {
     static func moveToTrash(_ plan: CleanupExecutionPlan,
                             move: (URL) throws -> URL = systemTrashMove) -> Result {
         guard plan.validateForLaunch() else { return Result(moved: 0, failed: plan.items.count) }
+        var activity = CleanupActivity()
         var moved = 0, failed = 0
         for item in plan.items {
-            guard item.identity.matchesCurrent() else { failed += 1; continue }
+            guard item.identity.matchesCurrent(), activity.isIdle(item.identity.path) else {
+                failed += 1
+                continue
+            }
             let flags = O_RDONLY | O_NOFOLLOW | O_CLOEXEC |
                 (item.identity.isDirectory ? O_DIRECTORY : 0)
             let descriptor = Darwin.open(item.identity.path, flags)
