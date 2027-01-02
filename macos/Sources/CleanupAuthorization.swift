@@ -195,6 +195,7 @@ struct CleanupSnapshot: Sendable, Equatable {
         case unexpectedVolume(String)
         case missingPath(String)
         case selectionMismatch
+        case excludedDescendant
         case staleOrChanged
 
         var errorDescription: String? {
@@ -209,6 +210,7 @@ struct CleanupSnapshot: Sendable, Equatable {
                 return "\(p) is outside the folders Burrow is allowed to clean."
             case .unexpectedVolume(let p): return "The cleanup preview crossed onto an unexpected volume: \(p)"
             case .missingPath(let p): return "A reviewed cleanup item no longer exists: \(p)"
+            case .excludedDescendant: return "Deselect the folder containing an excluded item before cleaning."
             case .selectionMismatch: return "The cleanup selection no longer matches the reviewed preview."
             case .staleOrChanged: return "The cleanup preview is stale or changed."
             }
@@ -322,6 +324,13 @@ struct CleanupSnapshot: Sendable, Equatable {
               selected.allSatisfy({ byPath[$0] != nil }) else {
             throw SnapshotError.selectionMismatch
         }
+        for item in list.categories.flatMap(\.items) where !selected.contains(item.path) {
+            var parent = (item.path as NSString).deletingLastPathComponent
+            while parent.count > 1 {
+                if selected.contains(parent) { throw SnapshotError.excludedDescendant }
+                parent = (parent as NSString).deletingLastPathComponent
+            }
+        }
         let ordered = items.filter { selected.contains($0.identity.path) }
         let result = CleanupExecutionPlan(snapshotID: id, createdAt: createdAt,
                                           expiresAt: expiresAt,
@@ -340,6 +349,66 @@ struct CleanupSnapshot: Sendable, Equatable {
 
 enum CleanupExecutor {
     struct Result: Sendable, Equatable { let moved: Int; let failed: Int }
+
+    /// The cache review predates confirmation. Recheck the exact paths against the
+    /// bundled engine's current exclusions, keeping the original pinned identities.
+    static func moveReviewedCachesToTrash(
+        _ plan: CleanupExecutionPlan,
+        directory: URL? = nil,
+        exclusions: URL = MoleWhitelist.live.fileURL,
+        preview: (URL) throws -> BurrowEnvelope = {
+            try BurrowEngine.capture("clean", ["--dry-run", "--plan", $0.path])
+        },
+        move: (URL) throws -> URL = systemTrashMove
+    ) throws -> (result: Result, skipped: Int) {
+        struct Preview: Decodable {
+            struct Item: Decodable { let path: String }
+            struct Plan: Decodable { let file: String; let listed: Int }
+            let dry_run: Bool
+            let items: [Item]
+            let plan: Plan
+        }
+
+        guard plan.validateForLaunch() else { throw CleanupSnapshot.SnapshotError.staleOrChanged }
+        let file = try plan.writePlanFile(in: directory)
+        defer { try? FileManager.default.removeItem(at: file) }
+        // The engine owns pattern matching. If settings change during preflight
+        // or between renames the previous answer can no longer authorize a move.
+        func settingsStamp() throws -> String? {
+            var info = stat()
+            guard fstatat(AT_FDCWD, exclusions.path, &info, 0) == 0 else {
+                if errno == ENOENT { return nil }
+                throw CocoaError(.fileReadNoPermission)
+            }
+            return "\(info.st_dev):\(info.st_ino):\(info.st_ctimespec.tv_sec):\(info.st_ctimespec.tv_nsec)"
+        }
+        let stamp = try settingsStamp()
+        let response = try preview(file)
+        guard response.ok, response.command == "clean", let data = response.data,
+              let check = try? JSONDecoder().decode(Preview.self, from: data), check.dry_run,
+              check.plan.file == file.path, check.plan.listed == plan.items.count else {
+            throw CleanupSnapshot.SnapshotError.selectionMismatch
+        }
+        let allowed = Set(check.items.map(\.path))
+        guard try settingsStamp() == stamp, allowed.isSubset(of: plan.items.map(\.identity.path)),
+              plan.validateForLaunch() else { throw CleanupSnapshot.SnapshotError.staleOrChanged }
+        let kept = plan.items.filter { !allowed.contains($0.identity.path) }
+        let items = plan.items.filter { item in
+            allowed.contains(item.identity.path) && !kept.contains {
+                $0.identity.path.hasPrefix(item.identity.path + "/")
+            }
+        }
+        let skipped = plan.items.count - items.count
+        guard !items.isEmpty else { return (Result(moved: 0, failed: 0), skipped) }
+        let checked = CleanupExecutionPlan(snapshotID: plan.snapshotID, createdAt: plan.createdAt,
+                                           expiresAt: plan.expiresAt, approvedRoots: plan.approvedRoots,
+                                           items: items)
+        let result = moveToTrash(checked) { source in
+            guard try settingsStamp() == stamp else { throw CleanupSnapshot.SnapshotError.staleOrChanged }
+            return try move(source)
+        }
+        return (result, skipped)
+    }
 
     static func moveToTrash(_ plan: CleanupExecutionPlan,
                             move: (URL) throws -> URL = systemTrashMove) -> Result {

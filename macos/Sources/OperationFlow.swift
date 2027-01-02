@@ -391,8 +391,8 @@ final class OperationFlow<Report: Sendable>: ObservableObject {
                         let refusedBeforeRunning = op.cleanupPlan != nil
                             && code == ElevatedExitCode.boundaryCheckFailed
                         self.report = refusedBeforeRunning ? nil : op.reduce(lines)
-                        let message = Self.failureMessage(exitCode: code,
-                                                          isCleanup: op.cleanupPlan != nil)
+                        let message = Self.exclusionFailure(lines, command: op.arguments.first)
+                            ?? Self.failureMessage(exitCode: code, isCleanup: op.cleanupPlan != nil)
                         self.state = .finished(.failed(message))
                         if op.label != nil { self.center.end(id, success: false, detail: message) }
                         self.captureTelemetryCompletion(
@@ -443,6 +443,16 @@ final class OperationFlow<Report: Sendable>: ObservableObject {
         state = .idle
         report = nil
         rawLog = ""
+    }
+
+    static func exclusionFailure(_ lines: [String], command: String?) -> String? {
+        guard command == "clean" || command == "purge" else { return nil }
+        for line in lines.reversed() {
+            if let response = try? BurrowEnvelope.parse(line), !response.ok,
+               response.command == command, let message = response.error?.message,
+               message.hasPrefix("Cannot verify cleanup exclusions") { return message }
+        }
+        return nil
     }
 
     /// Turn an exit status into something a person can act on. The wrapper's

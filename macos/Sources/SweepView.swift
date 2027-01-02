@@ -207,7 +207,10 @@ struct SweepView: View {
             }
             .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 12)
             Rectangle().fill(Brand.hairline).frame(height: 1)
-            if nothing {
+            if case .finished(.failed(let message)) = dryFlow.state {
+                Text(message).font(Brand.sans(13)).foregroundStyle(Brand.red)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if nothing {
                 VStack(spacing: 12) {
                     Spacer()
                     Image(systemName: "checkmark.seal").font(.system(size: 24)).foregroundStyle(cfg.tool.accent)

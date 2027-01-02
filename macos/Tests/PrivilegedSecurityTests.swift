@@ -311,6 +311,80 @@ final class CleanupAuthorizationTests: XCTestCase {
                       "malformed/swapped directories are refused, never auto-deleted")
     }
 
+    func testReviewedTrashRechecksExclusionsAndKeepsTheOriginalIdentity() throws {
+        let parent = root.appendingPathComponent("DemoApp")
+        let child = parent.appendingPathComponent("data")
+        let other = root.appendingPathComponent("DemoApp2")
+        let trash = root.appendingPathComponent("test-trash")
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: false)
+        try Data("keep".utf8).write(to: child)
+        try Data("remove".utf8).write(to: other)
+        let identity = try PinnedFileIdentity.capture(child.path)
+        let paths = [parent.path, child.path, other.path]
+        let snapshot = try CleanupSnapshot.capture(list: list(paths), approvedRootURLs: [root])
+        XCTAssertThrowsError(try snapshot.plan(selectedPaths: [parent.path, other.path]))
+        let plan = try snapshot.plan(selectedPaths: paths)
+        let checked = try CleanupExecutor.moveReviewedCachesToTrash(plan, directory: root,
+            exclusions: root.appendingPathComponent("whitelist"), preview: { file in
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8),
+                           try CleanPlanFile.render(paths: plan.orderedReviewedPaths()))
+            let payload: [String: Any] = ["dry_run": true, "plan": ["file": file.path, "listed": 3],
+                                           "items": [["path": parent.path], ["path": other.path]]]
+            return BurrowEnvelope(ok: true, command: "clean", burrowCli: nil,
+                                  data: try JSONSerialization.data(withJSONObject: payload), error: nil)
+        }, move: { source in
+            XCTAssertEqual(source.path, other.path)
+            try FileManager.default.moveItem(at: source, to: trash)
+            return trash
+        })
+        XCTAssertEqual(checked.skipped, 2)
+        XCTAssertEqual(checked.result, .init(moved: 1, failed: 0))
+        XCTAssertTrue(identity.matchesCurrent())
+        XCTAssertEqual(try Data(contentsOf: child), Data("keep".utf8))
+        XCTAssertEqual(try Data(contentsOf: trash), Data("remove".utf8))
+    }
+
+    func testReviewedTrashCannotProceedWithoutFreshProtectionChecks() throws {
+        let item = root.appendingPathComponent("cache")
+        try Data("keep".utf8).write(to: item)
+        let snapshot = try CleanupSnapshot.capture(list: list([item.path]), approvedRootURLs: [root])
+        let plan = try snapshot.plan(selectedPaths: [item.path])
+        for unreadable in [true, false] {
+            XCTAssertThrowsError(try CleanupExecutor.moveReviewedCachesToTrash(plan, directory: root,
+            exclusions: root.appendingPathComponent("whitelist"), preview: { _ in
+                if unreadable { throw CocoaError(.fileReadNoPermission) }
+                return try BurrowEnvelope.parse(#"{"ok":true,"command":"clean","data":{"items":[]}}"#)
+            }, move: { url in
+                XCTFail("No move is authorized")
+                return url
+            }))
+            XCTAssertEqual(try Data(contentsOf: item), Data("keep".utf8))
+        }
+    }
+
+    func testNewExclusionsInvalidateOutstandingTrashMoves() throws {
+        let config = root.appendingPathComponent("whitelist")
+        let paths = ["one", "two"].map { root.appendingPathComponent($0).path }
+        for path in paths { try Data([1]).write(to: URL(fileURLWithPath: path)) }
+        let snapshot = try CleanupSnapshot.capture(list: list(paths), approvedRootURLs: [root])
+        let plan = try snapshot.plan(selectedPaths: paths)
+        let checked = try CleanupExecutor.moveReviewedCachesToTrash(plan, directory: root, exclusions: config,
+            preview: { file in
+                let payload: [String: Any] = ["dry_run": true, "plan": ["file": file.path, "listed": 2],
+                                               "items": paths.map { ["path": $0] }]
+                return BurrowEnvelope(ok: true, command: "clean", burrowCli: nil,
+                                      data: try JSONSerialization.data(withJSONObject: payload), error: nil)
+            }, move: { source in
+                XCTAssertEqual(source.path, paths[0])
+                let trash = root.appendingPathComponent("test-trash")
+                try FileManager.default.moveItem(at: source, to: trash)
+                try Data(paths[1].utf8).write(to: config)
+                return trash
+            })
+        XCTAssertEqual(checked.result, .init(moved: 1, failed: 1))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: paths[1]))
+    }
+
     func testTrashMoveRestoresAnUnreviewedObjectCapturedByAPathRace() throws {
         let reviewed = root.appendingPathComponent("reviewed")
         let original = root.appendingPathComponent("original-reviewed")

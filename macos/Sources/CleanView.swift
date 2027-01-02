@@ -111,7 +111,7 @@ struct CleanView: View {
         }
         .overlay(alignment: .bottom) {
             if let result = trashResult {
-                DoneBanner(accent: Tool.clean.accent, title: "Moved to Trash", detail: result)
+                DoneBanner(accent: Tool.clean.accent, title: "Trash cleanup", detail: result)
                     .padding(.horizontal, 18).padding(.bottom, 10)
                     .onTapGesture { trashResult = nil }
             }
@@ -220,6 +220,9 @@ struct CleanView: View {
                             Text("Stop").font(Brand.mono(11)).foregroundStyle(Brand.red)
                         }.buttonStyle(.plain)
                     }
+                } else if case .finished(.failed(let message)) = dryFlow.state {
+                    Text(message).font(Brand.sans(12)).foregroundStyle(Brand.red)
+                        .multilineTextAlignment(.center)
                 } else if case .finished(.cancelled) = dryFlow.state {
                     Text("Stopped before the end — results are partial.")
                         .font(Brand.mono(11)).foregroundStyle(Brand.textSecondary)
@@ -352,7 +355,7 @@ struct CleanView: View {
         } catch {
             let alert = NSAlert()
             alert.messageText = NSLocalizedString("The reviewed files changed", comment: "")
-            alert.informativeText = String(format: NSLocalizedString("Nothing was cleaned. Rescan to review current files, or go back to results to choose “Use engine cleanup…”. (%@)", comment: ""), error.localizedDescription)
+            alert.informativeText = String(format: NSLocalizedString("Nothing was cleaned. %@", comment: ""), error.localizedDescription)
             alert.alertStyle = .warning
             alert.runModalQuiet()
             return
@@ -416,7 +419,7 @@ struct CleanView: View {
         } catch {
             let changed = NSAlert()
             changed.messageText = NSLocalizedString("The reviewed files changed", comment: "")
-            changed.informativeText = NSLocalizedString("Nothing was moved. Rescan to review current files, or go back to results to choose “Use engine cleanup…”.", comment: "")
+            changed.informativeText = error.localizedDescription
             changed.alertStyle = .warning
             changed.runModalQuiet()
             return
@@ -427,14 +430,23 @@ struct CleanView: View {
         OperationCenter.shared.begin(opID, label: NSLocalizedString("Moving caches to Trash", comment: ""),
                                      notifiesOnEnd: true)
         DispatchQueue.global(qos: .userInitiated).async {
-            let result = CleanupExecutor.moveToTrash(plan)
-            let moved = result.moved, failed = result.failed
+            let detail: String
+            let success: Bool
+            do {
+                let (result, skipped) = try CleanupExecutor.moveReviewedCachesToTrash(plan)
+                success = result.failed == 0
+                if success && skipped == 0 {
+                    detail = String(format: NSLocalizedString("Moved %d items (%@) to the Trash.", comment: ""), result.moved, Fmt.bytes(total))
+                } else {
+                    detail = String(format: NSLocalizedString("%d moved · %d skipped · %d failed. Rescan to review current protections.", comment: ""), result.moved, skipped, result.failed)
+                }
+            } catch {
+                success = false
+                detail = String(format: NSLocalizedString("Nothing was moved. %@", comment: ""), error.localizedDescription)
+            }
             DispatchQueue.main.async {
-                OperationCenter.shared.end(opID, success: failed == 0,
-                                           detail: String(format: NSLocalizedString("%d moved · %d failed", comment: ""), moved, failed))
-                trashResult = failed == 0
-                    ? String(format: NSLocalizedString("Moved %d items (%@) to the Trash.", comment: ""), moved, Fmt.bytes(total))
-                    : String(format: NSLocalizedString("Moved %d items; %d were locked or already gone.", comment: ""), moved, failed)
+                OperationCenter.shared.end(opID, success: success, detail: detail)
+                trashResult = detail
                 dryFlow.reset()
             }
         }
